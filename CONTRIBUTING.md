@@ -2,6 +2,14 @@
 
 Nearzero 1.0 is built clean-room from the product specification in [`spec/`](spec/00-index.md). Read [`spec/28-clean-room.md`](spec/28-clean-room.md) before your first change; this page summarizes it and explains how to work in the repository.
 
+## Your first contribution
+
+1. Pick an issue labelled `good first issue` and comment on it to say you are taking it, so nobody duplicates the work.
+2. Read the clean-room rules below and [`spec/28-clean-room.md`](spec/28-clean-room.md) before you start, and work from the spec only.
+3. Fork the repository and make a branch for your change. The main folders are `apps/console`, `apps/control`, `runner`, `packages/shared`, `installer`, `docs/api` and `spec`, with [`ARCHITECTURE.md`](ARCHITECTURE.md) at the root.
+4. Run a single test file with `bun test path/to/file.test.ts` while you work. Before opening a pull request, run `bun run lint`, `bun run typecheck` and `bun run test`.
+5. Sign off every commit — CI refuses unsigned commits — then open a pull request that links the issue it addresses.
+
 ## Clean-room rules
 
 - **Work from `spec/` only.** It describes what Nearzero does; it never shows how another codebase did it. If the spec is unclear, make a sensible choice, note it under "Spec questions" in your pull request, and carry on. The spec author answers by editing `spec/`.
