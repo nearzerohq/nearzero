@@ -16,6 +16,7 @@ interface Props {
   /** The deployment is queued or building: follow its stream until it ends. */
   live?: boolean;
   label?: string;
+  downloadName?: string;
   class?: string;
 }
 
@@ -25,6 +26,7 @@ const {
   full = false,
   live = false,
   label = "Deployment log",
+  downloadName,
   class: className,
 } = Astro.props;
 ---
@@ -34,6 +36,7 @@ const {
   data-deploy-log={deploymentId}
   data-autostart={autostart ? "" : undefined}
   data-live={live ? "true" : undefined}
+  data-log-download-name={downloadName}
   data-log-empty
 >
   {
@@ -47,6 +50,7 @@ const {
           <input type="search" class="nz-input" placeholder="Find in logs" data-log-find autocomplete="off" />
         </label>
         <Button variant="outline" icon="copy" data-log-copy>Copy</Button>
+        <Button variant="icon" icon="download" label="Download the log" data-log-download />
       </div>
     )
   }

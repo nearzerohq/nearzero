@@ -1,6 +1,7 @@
 import { firstFailureLine } from "@nearzero/shared/browser";
 import { browserCopyEnvironment, COPY_REFUSED_MESSAGE, copyText } from "../lib/copy-text.ts";
 import type { DeploymentLog } from "../lib/data/operations-types.ts";
+import { downloadLog, logDownloadFilename, completeLogText } from "../lib/download-log.ts";
 import { plainLog } from "../lib/log-text.ts";
 import { asApiError, callApi } from "./api.ts";
 import { logLineElement } from "./log-lines.ts";
@@ -253,7 +254,7 @@ async function copyAll(viewer: Viewer): Promise<void> {
     try {
       const log = await callApi<DeploymentLog>(
         "GET",
-        `/deployments/${encodeURIComponent(viewer.deploymentId)}/log?lines=all`,
+        "/deployments/" + encodeURIComponent(viewer.deploymentId) + "/log?lines=all",
       );
       text = log.text;
     } catch {
@@ -262,6 +263,31 @@ async function copyAll(viewer: Viewer): Promise<void> {
   }
   const ok = await copyText(plainLog(text), browserCopyEnvironment());
   showToast(ok ? "Logs copied" : COPY_REFUSED_MESSAGE, { tone: ok ? "success" : "error" });
+}
+
+async function downloadAll(viewer: Viewer): Promise<void> {
+  let text: string;
+  try {
+    text = await completeLogText(
+      [...viewer.lines, viewer.partial].join("\n"),
+      viewer.firstLine > 1,
+      async () => {
+        const log = await callApi<DeploymentLog>(
+          "GET",
+          "/deployments/" + encodeURIComponent(viewer.deploymentId) + "/log?lines=all",
+        );
+        return log.text;
+      },
+    );
+  } catch {
+    showToast("Couldn't download the complete log. Please try again.", { tone: "error" });
+    return;
+  }
+
+  const filename =
+    viewer.root.dataset.logDownloadName ??
+    logDownloadFilename("deployment-" + viewer.deploymentId);
+  downloadLog(text, filename);
 }
 
 export function initDeployLogs(): void {
@@ -285,6 +311,9 @@ export function initDeployLogs(): void {
     if (target?.closest("[data-log-copy]") && event.isTrusted) {
       event.preventDefault();
       void copyAll(viewer);
+    } else if (target?.closest("[data-log-download]")) {
+      event.preventDefault();
+      void downloadAll(viewer);
     } else if (target?.closest("[data-log-all]")) {
       event.preventDefault();
       stop(viewer);

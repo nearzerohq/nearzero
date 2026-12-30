@@ -1,4 +1,5 @@
 import { browserCopyEnvironment, COPY_REFUSED_MESSAGE, copyText } from "../lib/copy-text.ts";
+import { downloadLog, logDownloadFilename } from "../lib/download-log.ts";
 import { plainLog } from "../lib/log-text.ts";
 import { logsUrl, logsWindow } from "../lib/runtime-rules.ts";
 import { asApiError, callApi } from "./api.ts";
@@ -307,16 +308,10 @@ async function fillContainers(panel: HTMLElement): Promise<void> {
 }
 
 function download(panel: HTMLElement): void {
-  const text = plainLog(streams.get(panel)?.text ?? "");
-  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
-  link.download = `${panel.dataset.serviceName ?? "service"}-${stamp}.log`;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+  downloadLog(
+    streams.get(panel)?.text ?? "",
+    logDownloadFilename(panel.dataset.serviceName ?? "service"),
+  );
 }
 
 export function initRuntimeLogs(): void {

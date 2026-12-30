@@ -24,6 +24,7 @@ import {
 } from "../../../../lib/deploys.ts";
 import { dashboardContext } from "../../../../lib/page.ts";
 import { previewPath } from "../../../../lib/previews.ts";
+import { logDownloadFilename } from "../../../../lib/download-log.ts";
 import { dashboardPath, servicePath } from "../../../../lib/routes.ts";
 
 // A deployment's detail (spec 11.2) at its own address: Open service, Redeploy (apps and
@@ -261,7 +262,7 @@ function triggerLabel(trigger: string): string {
                 </h2>
               </summary>
               <div class="nz-acc-body">
-                <DeployLog deploymentId={deployment.id} autostart={!open} live={open} full label="Build logs" />
+                <DeployLog deploymentId={deployment.id} downloadName={logDownloadFilename(deployment.service.name, deployment.createdAt)} autostart={!open} live={open} full label="Build logs" />
               </div>
             </details>
           </div>
