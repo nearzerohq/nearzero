@@ -1,9 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import {
-  completeLogText,
-  downloadLog,
-  logDownloadFilename,
-} from "../src/lib/download-log.ts";
+import { completeLogText, downloadLog, logDownloadFilename } from "../src/lib/download-log.ts";
 
 const originalCreateObjectURL = URL.createObjectURL;
 const originalRevokeObjectURL = URL.revokeObjectURL;
@@ -98,7 +94,7 @@ describe("plain-text log downloads", () => {
         timerDelay = delay;
         return 1;
       },
-    } as unknown as Window;
+    } as unknown as Window & typeof globalThis;
 
     globalThis.document = fakeDocument;
     globalThis.window = fakeWindow;

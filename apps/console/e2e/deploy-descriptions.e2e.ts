@@ -820,6 +820,62 @@ describe("the same rule everywhere (spec 32.18)", () => {
     }
   }, 300_000);
 
+  test("a deployment's whole log downloads, from its page and from the service's list (spec 11.2)", async () => {
+    const db = database();
+    const lines = Array.from(
+      { length: 1200 },
+      (_, index) => `step ${index + 1} \u001b[32mok\u001b[0m`,
+    );
+    const [row] = (await db`
+      select id, created_at from deployment where service_id = ${agent.serviceId}
+      order by created_at desc limit 1
+    `) as { id: string; created_at: Date }[];
+    if (!row) throw new Error("no deployment");
+    await db`insert into deployment_log (deployment_id, seq, text) values (${row.id}, 1, ${`${lines.join("\n")}\n`})`;
+    await db`update deployment set log_lines = 1200 where id = ${row.id}`;
+    await db.end();
+    const stamp = new Date(row.created_at).toISOString().slice(0, 19).replace(/[:T]/g, "-");
+    const services = `/${agent.workspace}/dashboard/projects/${agent.projectId}/${agent.environmentId}/services/${agent.serviceId}`;
+    for (const width of [390, 700, 1440]) {
+      const { context, page } = await newPage(width, "light");
+      const saved = async (within: Locator) => {
+        // Only the end is on the page: the file has everything.
+        await within.locator(".nz-log-line").first().waitFor();
+        const [file] = await Promise.all([
+          page.waitForEvent("download"),
+          within.locator("[data-log-download]").click(),
+        ]);
+        const text = await Bun.file((await file.path()) ?? "").text();
+        return { name: file.suggestedFilename(), text };
+      };
+      await open(page, `/${agent.workspace}/dashboard/deployments/${row.id}`);
+      const log = page.locator(".nz-acc--log");
+      if (!(await log.evaluate((element) => (element as HTMLDetailsElement).open)))
+        await log.locator("summary").click({ position: { x: 24, y: 10 } });
+      const fromPage = await saved(log);
+      expect(fromPage.name).toMatch(new RegExp(`-${stamp}\\.log$`));
+      expect(fromPage.text).toContain("step 1 ok\n");
+      expect(fromPage.text).toContain("step 1200 ok");
+      expect(fromPage.text).not.toContain("\u001b");
+      // Copy and Download stand on one line, inside the page.
+      const [copy, download] = await Promise.all([
+        log.locator("[data-log-copy]").boundingBox(),
+        log.locator("[data-log-download]").boundingBox(),
+      ]);
+      expect(Math.abs((copy?.y ?? 0) - (download?.y ?? 99))).toBeLessThan(2);
+      expect(await pageOverflow(page), `${width}px`).toBeLessThanOrEqual(0);
+      await page.screenshot({ path: resolve(SHOTS, `download-page-${width}.png`) });
+
+      await open(page, services);
+      await page.locator("details.nz-fold--rows > summary").click({ position: { x: 24, y: 10 } });
+      await page.locator(`[data-deployment-log-open="${row.id}"]`).click();
+      const fromList = await saved(page.locator("#nz-deployment-log"));
+      expect(fromList).toEqual(fromPage);
+      await page.screenshot({ path: resolve(SHOTS, `download-list-${width}.png`) });
+      await context.close();
+    }
+  }, 120_000);
+
   test("the bell, as rendered and as redrawn in the browser", async () => {
     for (const theme of THEMES) {
       const { context, page } = await newPage(375, theme);

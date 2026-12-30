@@ -17,7 +17,7 @@ Sidebar → **Deployments** (people who can see deployments; members see only th
 Opening a row shows (at its own address, so it can be shared):
 - Back arrow and the service name; **Open service**; **Redeploy** (apps and Compose, not while building: Redeploying → "Redeployment queued" → "Waiting for logs" → opens the new deployment; on a failed or cancelled one it builds that deployment's commit again, [63](63-half-done-and-half-said.md) 63.4); **Cancel** (new: for Queued and Building deployments, with confirm; the running version keeps serving).
 - Fields: Status, Deployment, URL ("Now serving a newer deployment" when replaced), Error, Type, Source provider, Repository, Branch, Path, Commit, Project, Environment, Server, Deployed, Duration.
-- **Build logs**: collapsible, last 500 lines with "Load all", "Find in logs", Copy ("Logs copied"), and "Failure detected on line N: …" pointing at the first error line. Streams while running.
+- **Build logs**: collapsible, last 500 lines with "Load all", "Find in logs", Copy ("Logs copied"), Download (the whole log as plain text, named after the service and when the deployment was created), and "Failure detected on line N: …" pointing at the first error line. Streams while running.
 - "Deployment not found / This deployment may have been removed or filtered out."
 
 Not in 1.0: rollback buttons (dropped; see [27-dropped.md](27-dropped.md)).

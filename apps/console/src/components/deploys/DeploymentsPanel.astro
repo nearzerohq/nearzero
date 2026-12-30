@@ -7,6 +7,7 @@ import {
   durationLabel,
   rollbackConfirm,
 } from "../../lib/deploys.ts";
+import { logDownloadFilename } from "../../lib/download-log.ts";
 import Button from "../ui/Button.astro";
 import Fold from "../ui/Fold.astro";
 import Menu from "../ui/Menu.astro";
@@ -62,6 +63,7 @@ const menus = deployments.some((item) => item.can.rollback);
                 class="nz-deploy-row"
                 data-dialog-open="nz-deployment-log"
                 data-deployment-log-open={item.id}
+                data-deployment-log-name={logDownloadFilename(serviceName, item.createdAt)}
                 data-deployment-live={item.status === "queued" || item.status === "building" ? "true" : "false"}
                 data-dialog-fill={JSON.stringify({ title: item.title, status: item.statusLabel })}
               >

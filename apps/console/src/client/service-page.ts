@@ -459,6 +459,7 @@ export function initServicePage(): void {
       if (root) {
         openDeployLog(root, logOpener.dataset.deploymentLogOpen, {
           live: logOpener.dataset.deploymentLive === "true",
+          downloadName: logOpener.dataset.deploymentLogName,
         });
       }
       return;

@@ -1,7 +1,7 @@
 import { firstFailureLine } from "@nearzero/shared/browser";
 import { browserCopyEnvironment, COPY_REFUSED_MESSAGE, copyText } from "../lib/copy-text.ts";
 import type { DeploymentLog } from "../lib/data/operations-types.ts";
-import { downloadLog, logDownloadFilename, completeLogText } from "../lib/download-log.ts";
+import { completeLogText, downloadLog, logDownloadFilename } from "../lib/download-log.ts";
 import { plainLog } from "../lib/log-text.ts";
 import { asApiError, callApi } from "./api.ts";
 import { logLineElement } from "./log-lines.ts";
@@ -201,9 +201,12 @@ async function load(viewer: Viewer, all: boolean): Promise<void> {
 export function openDeployLog(
   root: HTMLElement,
   deploymentId?: string,
-  options: { live?: boolean } = {},
+  options: { live?: boolean; downloadName?: string } = {},
 ): void {
   if (options.live !== undefined) root.dataset.live = options.live ? "true" : "false";
+  // One window shows many deployments in turn, so the last one's file name goes with it.
+  if (options.downloadName) root.dataset.logDownloadName = options.downloadName;
+  else if (deploymentId) delete root.dataset.logDownloadName;
   const existing = viewers.get(root);
   if (existing) stop(existing);
   const viewer: Viewer = {
@@ -254,7 +257,7 @@ async function copyAll(viewer: Viewer): Promise<void> {
     try {
       const log = await callApi<DeploymentLog>(
         "GET",
-        "/deployments/" + encodeURIComponent(viewer.deploymentId) + "/log?lines=all",
+        `/deployments/${encodeURIComponent(viewer.deploymentId)}/log?lines=all`,
       );
       text = log.text;
     } catch {
@@ -265,6 +268,7 @@ async function copyAll(viewer: Viewer): Promise<void> {
   showToast(ok ? "Logs copied" : COPY_REFUSED_MESSAGE, { tone: ok ? "success" : "error" });
 }
 
+/** Saves the whole log as a file (spec 11.2), also when only its end is on the page. */
 async function downloadAll(viewer: Viewer): Promise<void> {
   let text: string;
   try {
@@ -274,7 +278,7 @@ async function downloadAll(viewer: Viewer): Promise<void> {
       async () => {
         const log = await callApi<DeploymentLog>(
           "GET",
-          "/deployments/" + encodeURIComponent(viewer.deploymentId) + "/log?lines=all",
+          `/deployments/${encodeURIComponent(viewer.deploymentId)}/log?lines=all`,
         );
         return log.text;
       },
@@ -285,8 +289,7 @@ async function downloadAll(viewer: Viewer): Promise<void> {
   }
 
   const filename =
-    viewer.root.dataset.logDownloadName ??
-    logDownloadFilename("deployment-" + viewer.deploymentId);
+    viewer.root.dataset.logDownloadName ?? logDownloadFilename(`deployment-${viewer.deploymentId}`);
   downloadLog(text, filename);
 }
 

@@ -32,9 +32,7 @@ export function downloadLog(text: string, filename: string): void {
   const safeFilename = Array.from(filename.normalize("NFKC"))
     .map((character) => {
       const code = character.charCodeAt(0);
-      return code < 32 || code === 127 || '\\/:*?"<>|'.includes(character)
-        ? "-"
-        : character;
+      return code < 32 || code === 127 || '\\/:*?"<>|'.includes(character) ? "-" : character;
     })
     .join("")
     .replace(/^\.+/, "")
