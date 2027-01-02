@@ -1,7 +1,7 @@
 ---
 import type { ServiceDetail, ShareableVolume } from "../../lib/data/index.ts";
 import { hasRunningVersion } from "../../lib/deploys.ts";
-import { mountRows, portRows } from "../../lib/runtime-rules.ts";
+import { dockerVolumes, mountRows, portRows } from "../../lib/runtime-rules.ts";
 import Button from "../ui/Button.astro";
 import Fold from "../ui/Fold.astro";
 import FormError from "../ui/FormError.astro";
@@ -15,7 +15,8 @@ import Icon from "../ui/Icon.astro";
  * changes apply on the next deploy, which the page offers to start. Removing a volume mount asks whether to keep its
  * data. File mount contents are never shown; a saved one keeps its content when left empty. A
  * volume of another app in the same environment and server can be mounted too (31b G2-08):
- * both apps see the same files, and removing that mount never deletes them.
+ * both apps see the same files, and removing that mount never deletes them. Hovering a saved
+ * volume's name shows what Docker calls it, for `docker volume inspect`.
  */
 interface Props {
   service: ServiceDetail;
@@ -26,6 +27,7 @@ interface Props {
 const { service, shareable = [] } = Astro.props;
 const ports = portRows(service.settings);
 const mounts = mountRows(service.settings);
+const volumes = dockerVolumes(service.settings, service.appName);
 const appNames = new Map(shareable.map((item) => [item.serviceId, item.serviceName]));
 const edit = service.can.configure;
 const offerDeploy = service.can.deploy ? service.id : "";
@@ -117,7 +119,7 @@ const deployed = hasRunningVersion(service) ? "true" : "false";
             <div class="nz-edit-row nz-edit-row--mount" data-row="mount" data-mount-id={mount.id} data-mount-type={mount.type} data-mount-of={mount.type === "volume" ? mount.of : undefined} data-volume={mount.type === "volume" && !mount.of ? mount.name : undefined}>
               <span class="nz-badge">{mount.type === "volume" ? (mount.of ? `Volume of ${appNames.get(mount.of) ?? "another app"}` : "Volume") : mount.type === "bind" ? "Bind mount" : "File"}</span>
               <input type="hidden" name="type" value={mount.type} />
-              {mount.type === "volume" && (mount.of ? <input class="nz-input" name="name" value={mount.name} aria-label="Volume name" readonly /> : <input class="nz-input" name="name" value={mount.name} aria-label="Volume name" disabled={!edit} />)}
+              {mount.type === "volume" && (mount.of ? <input class="nz-input" name="name" value={mount.name} aria-label="Volume name" title={volumes.get(mount.id ?? "")} readonly /> : <input class="nz-input" name="name" value={mount.name} aria-label="Volume name" title={volumes.get(mount.id ?? "")} disabled={!edit} />)}
               {mount.type === "bind" && <input class="nz-input" name="hostPath" value={mount.hostPath} aria-label="Host path" disabled={!edit} />}
               {mount.type === "file" && <span class="nz-dim nz-small">Content stored, never shown</span>}
               <input class="nz-input" name="containerPath" value={mount.containerPath} aria-label="Container path" disabled={!edit} />

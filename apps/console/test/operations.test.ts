@@ -54,6 +54,7 @@ import {
   checkMountRows,
   checkPortRows,
   deploySettings,
+  dockerVolumes,
   LOG_WINDOWS,
   logsUrl,
   logsWindow,
@@ -577,6 +578,28 @@ describe("runtime settings (spec 6.3, 6.6, 6.8)", () => {
     expect(checkMountRows([{ ...row, type: "volume", name: "data" }])).toEqual({
       mounts: [{ type: "volume", id: undefined, name: "data", containerPath: "/data" }],
     });
+  });
+
+  test("a volume's Docker name: its own by app name, or the volume the mount keeps", () => {
+    const mounts = [
+      { type: "volume", id: "m1", name: "data", containerPath: "/data" },
+      {
+        type: "volume",
+        id: "m2",
+        name: "uploads",
+        volume: "site-x1y2z3-uploads",
+        sharedFrom: "s1",
+      },
+      { type: "volume", id: "m3", name: "files", volume: "old_files" },
+      { type: "bind", id: "m4", hostPath: "/srv", containerPath: "/srv", readOnly: false },
+      { type: "file", id: "m5", containerPath: "/etc/app.conf" },
+    ];
+    expect([...dockerVolumes({ mounts }, "web-a1b2c3")]).toEqual([
+      ["m1", "web-a1b2c3-data"],
+      ["m2", "site-x1y2z3-uploads"],
+      ["m3", "old_files"],
+    ]);
+    expect(dockerVolumes({}, "web-a1b2c3").size).toBe(0);
   });
 
   test("the Logs tab's stream address", () => {

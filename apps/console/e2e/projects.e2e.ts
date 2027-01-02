@@ -963,6 +963,18 @@ describe("projects, environments, services and variables, end to end", () => {
     expect(saved.service.settings.mounts).toMatchObject([
       { type: "volume", name: "uploads", containerPath: "/uploads", sharedFrom: web },
     ]);
+    // Both apps show the Docker volume on hover: the original app's, also where it is shared.
+    const { service: site } = await api.call<{ service: { appName: string } }>(
+      "GET",
+      `/services/${web}`,
+    );
+    const volume = `${site.appName}-uploads`;
+    const volumeName = page.getByRole("textbox", { name: "Volume name" });
+    expect(await volumeName.getAttribute("title")).toBe(volume);
+    await page.goto(
+      `${stack.consoleUrl}/acme/dashboard/projects/${project}/${development}/services/${web}/advanced`,
+    );
+    expect(await volumeName.getAttribute("title")).toBe(volume);
     // Cleaned up with their copies, so the project has no services again.
     for (const id of [worker, web]) {
       const plan = await api.call<{ plan: { copies: { id: string }[] } }>(

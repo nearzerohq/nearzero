@@ -1,6 +1,7 @@
 import {
   absolutePathProblem,
   DEFAULT_KEEP_VERSIONS,
+  dockerVolumeName,
   formatBytes,
   MAX_KEEP_VERSIONS,
   MIN_KEEP_VERSIONS,
@@ -109,6 +110,24 @@ export function portRows(settings: Record<string, unknown>): PortRow[] {
           } satisfies PortRow,
         ]
       : [],
+  );
+}
+
+/**
+ * What Docker calls an app's saved volumes, by mount id: the volume a mount keeps by name (one of
+ * another app, or one a move from 0.1.x kept), else `<app name>-<name>`.
+ */
+export function dockerVolumes(
+  settings: Record<string, unknown>,
+  appName: string,
+): Map<string, string> {
+  const raw = Array.isArray(settings.mounts) ? (settings.mounts as Record<string, unknown>[]) : [];
+  return new Map(
+    raw.flatMap((item): [string, string][] =>
+      item.type === "volume" && typeof item.id === "string" && typeof item.name === "string"
+        ? [[item.id, text(item.volume) ?? dockerVolumeName(appName, item.name)]]
+        : [],
+    ),
   );
 }
 
