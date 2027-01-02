@@ -622,6 +622,11 @@ export interface ServiceDetail extends ServiceView {
    * when it went live; null while pushes deploy. Absent from older answers.
    */
   pushDeploysPaused?: { deploymentId: string; commit: string | null; at: string } | null;
+  /**
+   * The container its server runs for it, as `docker ps` names it: null before the first deploy
+   * that goes live, and for Compose; absent from older answers.
+   */
+  containerName?: string | null;
 }
 
 /** A server the person can use, or the Nearzero host when they may use it. */

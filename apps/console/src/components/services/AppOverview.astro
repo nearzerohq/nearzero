@@ -169,7 +169,7 @@ const tabs = [
               <span class="nz-infotip-fact"><span class="nz-infotip-label">Kind</span><span class="nz-infotip-value">{sourceKind}</span></span>
               {repository && <span class="nz-infotip-fact"><span class="nz-infotip-label">{shownSource.type === "image" ? "Image" : "Repository"}</span><span class="nz-infotip-value">{repository}</span></span>}
               {branch && <span class="nz-infotip-fact"><span class="nz-infotip-label">Branch</span><span class="nz-infotip-value nz-code">{branch}</span></span>}
-              <span class="nz-infotip-fact" data-container-fact><span class="nz-infotip-label">Container</span><span class="nz-infotip-value">{service.status === "idle" ? "Not deployed" : service.appName}</span></span>
+              <span class="nz-infotip-fact" data-container-fact><span class="nz-infotip-label">Container</span><span class="nz-infotip-value">{service.containerName ?? "Not deployed"}</span></span>
               <span class="nz-infotip-fact"><span class="nz-infotip-label">Port</span><span class="nz-infotip-value" data-service-port-fact>{port}</span></span>
             </span>
           </InfoTip>

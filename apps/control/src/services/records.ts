@@ -898,6 +898,24 @@ export interface ServiceDetail extends ServiceView {
    * where nothing listens, and the ones it does listen on; null unless `live` is "silent".
    */
   unanswered: { ports: number[]; listening: number[]; inside: number[] } | null;
+  /**
+   * The container its server runs for it, as `docker ps` names it: the app name and the deployment
+   * it is from. Null before the first deploy that goes live, and for a Compose stack, which has
+   * one for each of its own services.
+   */
+  containerName: string | null;
+}
+
+/** The container of the service's active deployment, running or stopped. */
+async function containerNameOf(db: Db, serviceId: string): Promise<string | null> {
+  const row = await db
+    .selectFrom("deployment")
+    .select("container_name")
+    .where("service_id", "=", serviceId)
+    .where("status", "in", ["active", "not_running"])
+    .orderBy("created_at", "desc")
+    .executeTakeFirst();
+  return row?.container_name ?? null;
 }
 
 export async function getService(
@@ -923,14 +941,17 @@ export async function getService(
       .executeTakeFirstOrThrow(),
     copiesOf(db, row),
   ]);
-  const [live, deploys, pending, paused, screenshot, unanswered] = await Promise.all([
-    liveOf(services, [row]),
-    deploySummaries(db, [row.id]),
-    pendingChanges(services, row),
-    pushDeploysPausedView(db, row.id),
-    screenshotOf(db, row.id),
-    unansweredOf(db, [row.id]),
-  ]);
+  const [live, deploys, pending, paused, screenshot, unanswered, containerName] = await Promise.all(
+    [
+      liveOf(services, [row]),
+      deploySummaries(db, [row.id]),
+      pendingChanges(services, row),
+      pushDeploysPausedView(db, row.id),
+      screenshotOf(db, row.id),
+      unansweredOf(db, [row.id]),
+      containerNameOf(db, row.id),
+    ],
+  );
   const silent = live.get(row.id) === "silent" ? unanswered.get(row.id) : undefined;
   return {
     ...serviceView(row, actor.access, screenshot, live.get(row.id) ?? null),
@@ -940,6 +961,7 @@ export async function getService(
     unanswered: silent
       ? { ports: silent.ports, listening: silent.listening, inside: silent.inside }
       : null,
+    containerName,
     environment: { ...environment, isProduction: isProductionEnvironment(environment.name) },
     project,
     copies: copies

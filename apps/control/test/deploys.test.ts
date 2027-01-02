@@ -832,6 +832,44 @@ describe("deploying an image (spec 6.5)", () => {
     ]);
   });
 
+  test("the service names the container that runs now, and none before its first deploy (issue 5)", async () => {
+    const service = await app();
+    const named = async () =>
+      (await owner.get(`/services/${service.id}`)).body.service.containerName as string | null;
+    const running = () => runner.serviceContainers(service.id).map((item) => item.name);
+    expect(await named()).toBeNull();
+
+    await deploy(service.id);
+    expect(await named()).toBeNull();
+    await runJobs();
+    const first = await named();
+    expect(first).toStartWith(`${service.appName}-`);
+    expect(running()).toEqual([first as string]);
+
+    await deploy(service.id);
+    // The old container serves until the new one runs.
+    expect(await named()).toBe(first);
+    await runJobs();
+    const second = await named();
+    expect(second).not.toBe(first);
+    expect(running()).toEqual([second as string]);
+
+    // Stopped, its container is still there.
+    expect((await owner.post(`/services/${service.id}/stop`, {})).body.status).toBe("stopped");
+    expect(await named()).toBe(second);
+    expect(running()).toEqual([second as string]);
+  });
+
+  test("a first deploy that fails names no container (issue 5)", async () => {
+    const service = await app();
+    runner.crashing.set("nginx:alpine", "boom");
+    await deploy(service.id);
+    await runJobs();
+    const view = (await owner.get(`/services/${service.id}`)).body.service;
+    expect(view.status).toBe("failed");
+    expect(view.containerName).toBeNull();
+  });
+
   test("each deployment records what started it: Manual, Redeploy (header or a deployment's page) (6.3)", async () => {
     const service = await app();
     const manual = await deploy(service.id);

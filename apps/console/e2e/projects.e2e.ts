@@ -730,6 +730,20 @@ describe("projects, environments, services and variables, end to end", () => {
     const db = new SQL(stack.env.DATABASE_URL as string);
     try {
       const base = `${stack.consoleUrl}/acme/dashboard/projects/${project}/${development}/services`;
+      // Each has a container, named after its app name and the deployment it is from (issue 5).
+      const containerOf = (service: { appName: string }) => `${service.appName}-1a2b3c4d`;
+      for (const [service, kind] of [
+        [app.service, "application"],
+        [database.service, "postgres"],
+      ] as const) {
+        await db`
+          insert into deployment (workspace_id, service_id, project_id, environment_id, service_kind,
+            service_name, app_name, project_name, environment_name, server_name, status, trigger,
+            finished_at, container_name)
+          select workspace_id, id, project_id, environment_id, ${kind}, name, app_name, 'Shop',
+            'development', 'web', 'active', 'manual', now(), ${containerOf(service)}
+          from service where id = ${service.id}`;
+      }
       for (const theme of ["dark", "dusk", "light"] as const) {
         const themed = await browser.newContext({ viewport: { width: 1280, height: 900 } });
         await themed.addInitScript(INSECURE_CONTEXT);
@@ -762,12 +776,16 @@ describe("projects, environments, services and variables, end to end", () => {
             await source.locator("[data-infotip-bubble]").waitFor({ state: "visible" });
             const container = source.locator("[data-container-fact] .nz-infotip-value");
             expect(await container.isVisible()).toBe(true);
-            expect((await container.textContent())?.trim()).toBe(service.appName);
+            expect((await container.textContent())?.trim()).toBe(containerOf(service));
             expect(
               await container.evaluate((element) => getComputedStyle(element).backgroundColor),
             ).toBe("rgba(0, 0, 0, 0)");
           } else {
             expect(await summary.locator(".nz-fact", { hasText: "Container" }).count()).toBe(0);
+            await view.goto(`${base}/${service.id}/settings`);
+            const container = view.locator("[data-container-fact] .nz-fold-row-value");
+            expect((await container.textContent())?.trim()).toBe(containerOf(service));
+            await view.goto(`${base}/${service.id}`);
           }
           expect(await summary.textContent()).not.toContain(placed.server.address);
           const kind = service === app.service ? "app" : "database";
@@ -788,6 +806,7 @@ describe("projects, environments, services and variables, end to end", () => {
       }
     } finally {
       // Back to never deployed, so deleting them needs nothing from the pretend server.
+      await db`DELETE FROM deployment WHERE service_id IN (${app.service.id}, ${database.service.id})`;
       await db`UPDATE service SET status = 'idle' WHERE id IN (${app.service.id}, ${database.service.id})`;
       await db.close();
       // With the copies a new service gets in the project's other environments.

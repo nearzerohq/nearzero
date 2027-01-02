@@ -10,8 +10,8 @@ import DangerZone from "./DangerZone.astro";
 
 /**
  * A database's Settings tab (spec 08 8.2, 21.10), one box of folds: Runtime settings (open:
- * container app name, external port, runtime server, data volume), Image ("Change image or
- * version", closed) and the Danger zone (closed).
+ * container app name, container, external port, runtime server, data volume), Image ("Change image
+ * or version", closed) and the Danger zone (closed).
  */
 interface Props {
   service: ServiceDetail;
@@ -43,6 +43,13 @@ const applies =
           <span class="nz-fold-row-value nz-code">{service.appName}</span>
         </div>
         <CopyButton text={service.appName} what="app name" />
+      </div>
+      <div class="nz-fold-row" data-container-fact>
+        <div class="nz-fold-row-text">
+          <span class="nz-fold-row-label">Container</span>
+          <span class:list={["nz-fold-row-value", { "nz-code": service.containerName }]}>{service.containerName ?? "Not deployed"}</span>
+        </div>
+        {service.containerName && <CopyButton text={service.containerName} what="container name" />}
       </div>
       <div class="nz-fold-row">
         <div class="nz-fold-row-text">

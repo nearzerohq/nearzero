@@ -97,6 +97,8 @@ interface ServiceView {
 | `restarting` | Its server is being restarted (spec 46.7) |
 | `offline` | Its server has been away for more than a minute |
 
+**`containerName`** on `GET /services/:id` (not the lists) is the container its server runs for it, as `docker ps` names it: `appName`, a dash and the first 8 characters of the id of the deployment it is from. It changes with each deploy and stays while the service is stopped. It is null before the first deploy that goes live, and for a Compose stack, which has one container for each of its own services.
+
 **`unanswered`** on `GET /services/:id` (`apps/control/src/deploys/answers.ts`) is null, or for an app that isn't answering `{ ports: number[], listening: number[], inside: number[], since, fromDeploy }`: the ports its addresses send visitors to, the ports it does listen on, those it listens on only at 127.0.0.1, since when, and whether it has never answered since its deploy. `deploy.last` also names what the build found: `framework` ("Express") and `builder`, each null when unknown.
 
 Public settings per kind (`apps/control/src/services/kinds/`):
